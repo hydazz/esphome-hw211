@@ -1,5 +1,8 @@
 #pragma once
 
+#include "esphome/core/defines.h"
+#ifdef USE_HW211_SCHEDULE
+
 #include "esphome/components/datetime/time_entity.h"
 #include "esphome/components/modbus_controller/modbus_controller.h"
 #include "esphome/components/switch/switch.h"
@@ -92,3 +95,4 @@ class Hw211ScheduleEnableSwitch : public switch_::Switch,
 
 }  // namespace modbus_controller
 }  // namespace esphome
+#endif

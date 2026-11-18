@@ -7,9 +7,9 @@ namespace modbus_controller {
 
 static const char *const TAG = "modbus_controller.sensor";
 
-void ModbusSensor::dump_config() { LOG_SENSOR(TAG, "Modbus Controller Sensor", this); }
+void Hw211ModbusSensor::dump_config() { LOG_SENSOR(TAG, "Modbus Controller Sensor", this); }
 
-void ModbusSensor::parse_and_publish(Hw211ReadBuffer data) {
+void Hw211ModbusSensor::parse_and_publish(Hw211ReadBuffer data) {
   float result = hw211_payload_to_float(data, *this);
 
   // Is there a lambda registered

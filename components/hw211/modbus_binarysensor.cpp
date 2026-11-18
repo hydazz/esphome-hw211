@@ -6,9 +6,9 @@ namespace modbus_controller {
 
 static const char *const TAG = "modbus_controller.binary_sensor";
 
-void ModbusBinarySensor::dump_config() { LOG_BINARY_SENSOR("", "Modbus Controller Binary Sensor", this); }
+void Hw211ModbusBinarySensor::dump_config() { LOG_BINARY_SENSOR("", "Modbus Controller Binary Sensor", this); }
 
-void ModbusBinarySensor::parse_and_publish(Hw211ReadBuffer data) {
+void Hw211ModbusBinarySensor::parse_and_publish(Hw211ReadBuffer data) {
   bool value;
 
   switch (this->register_type) {

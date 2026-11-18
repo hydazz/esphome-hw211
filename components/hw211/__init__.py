@@ -5,11 +5,10 @@ import re
 from pathlib import Path
 
 import esphome.codegen as cg
-from esphome.components import binary_sensor, datetime, number, select, sensor, switch, text, text_sensor, time
+from esphome.components import binary_sensor, datetime, number, select, sensor, switch, text, text_sensor, time, water_heater
 from esphome.components.modbus import helpers as modbus_helpers
 from esphome.components.modbus.helpers import MODBUS_REGISTER_TYPE, SENSOR_VALUE_TYPE
 from esphome.components.modbus_controller import ModbusController, SensorItem
-from esphome.components.modbus_controller.binary_sensor import ModbusBinarySensor
 from esphome.components.modbus_controller.const import (
     CONF_BITMASK,
     CONF_FORCE_NEW_RANGE,
@@ -20,10 +19,6 @@ from esphome.components.modbus_controller.const import (
     CONF_VALUE_TYPE,
     CONF_WRITE_LAMBDA,
 )
-from esphome.components.modbus_controller.number import ModbusNumber
-from esphome.components.modbus_controller.select import ModbusSelect
-from esphome.components.modbus_controller.sensor import ModbusSensor
-from esphome.components.modbus_controller.switch import ModbusSwitch
 import esphome.config_validation as cv
 from esphome.core import Lambda
 from esphome.helpers import fnv1_hash_object_id
@@ -59,7 +54,7 @@ from .entity_metadata import (
 
 
 DEPENDENCIES = ["modbus_controller"]
-AUTO_LOAD = ["binary_sensor", "datetime", "number", "select", "sensor", "switch", "text", "text_sensor"]
+AUTO_LOAD = ["binary_sensor", "datetime", "number", "select", "sensor", "switch", "text", "text_sensor", "water_heater"]
 CODEOWNERS = ["@local"]
 
 CONF_INCLUDE_RESERVED = "include_reserved"
@@ -73,12 +68,20 @@ CONF_CREATE_SCHEDULE = "create_schedule"
 CONF_CREATE_OPERATING_STATE = "create_operating_state"
 CONF_SCHEDULE_CLOCK = "schedule_clock"
 CONF_CONTROLLER_UTC_OFFSET = "controller_utc_offset"
+CONF_WATER_HEATER = "water_heater"
+CONF_MODE_MAP = "mode_map"
+CONF_TARGET_TEMPERATURE_WRITABLE = "target_temperature_writable"
 
 REGISTER_TYPE_HOLDING = MODBUS_REGISTER_TYPE["holding"]
 VALUE_TYPE_U_WORD = SENSOR_VALUE_TYPE["U_WORD"]
 MODBUS_USES_SPAN = hasattr(modbus_helpers, "EntityType")
 
 modbus_controller_ns = cg.esphome_ns.namespace("modbus_controller")
+ModbusSensor = modbus_controller_ns.class_("Hw211ModbusSensor", sensor.Sensor, cg.Component, SensorItem)
+ModbusBinarySensor = modbus_controller_ns.class_("Hw211ModbusBinarySensor", binary_sensor.BinarySensor, cg.Component, SensorItem)
+ModbusSwitch = modbus_controller_ns.class_("Hw211ModbusSwitch", switch.Switch, cg.Component, SensorItem)
+ModbusNumber = modbus_controller_ns.class_("Hw211ModbusNumber", number.Number, cg.Component, SensorItem)
+ModbusSelect = modbus_controller_ns.class_("Hw211ModbusSelect", select.Select, cg.Component, SensorItem)
 Hw211ScheduleTime = modbus_controller_ns.class_(
     "Hw211ScheduleTime", datetime.TimeEntity, cg.Component, SensorItem
 )
@@ -91,6 +94,27 @@ Hw211ScheduleClock = modbus_controller_ns.class_(
 Hw211OperatingState = cg.esphome_ns.namespace("hw211").class_(
     "Hw211OperatingState", text_sensor.TextSensor, cg.PollingComponent
 )
+Hw211WaterHeater = cg.esphome_ns.namespace("hw211").class_(
+    "Hw211WaterHeater", water_heater.WaterHeater, cg.PollingComponent
+)
+WATER_HEATER_REGISTERS = (1011, 1013, 2025, 1104)
+WATER_HEATER_OWNED_REGISTERS = {*WATER_HEATER_REGISTERS, 1012}
+
+
+def _validate_mode_map(value):
+    modes = {key: mode for key, mode in water_heater.WATER_HEATER_MODES.items() if key != "OFF"}
+    value = cv.Schema({cv.enum(modes, upper=True): cv.int_range(min=0, max=65535)})(value)
+    if not value or len(set(value.values())) != len(value):
+        raise cv.Invalid("mode_map needs at least one mode, with distinct register values")
+    return value
+
+
+def _validate_water_heater(config):
+    if CONF_WATER_HEATER in config:
+        if config[CONF_SHEET] != "dtu_wifi":
+            raise cv.Invalid("water_heater currently supports sheet: dtu_wifi")
+        cv.require_esphome_version(2026, 10, 0)(config)
+    return config
 
 # StateInput order: power, component outputs, functions, faults.
 STATE_REGISTERS = {
@@ -431,6 +455,12 @@ def _declare_generated_ids(config: dict):
     ids = []
     registers = _load_registers(config[CONF_SHEET])
     for register in registers:
+        if CONF_WATER_HEATER in config and register["address"] in WATER_HEATER_OWNED_REGISTERS:
+            if register["address"] in WATER_HEATER_REGISTERS:
+                ids.append(cv.declare_id(ModbusSensor)(
+                    _entity_id(config[CONF_NAME_PREFIX], register, "state_source")
+                ))
+            continue
         if not config[CONF_INCLUDE_RESERVED] and not _has_register_metadata(register):
             continue
 
@@ -512,7 +542,7 @@ def _declare_generated_ids(config: dict):
                 continue
             if not any(
                 _entity_id(config[CONF_NAME_PREFIX], register, suffix) in declared
-                for suffix in ("sensor", "raw_sensor")
+                for suffix in ("sensor", "raw_sensor", "state_source")
             ):
                 ids.append(cv.declare_id(ModbusSensor)(
                     _entity_id(config[CONF_NAME_PREFIX], register, "state_source")
@@ -850,6 +880,7 @@ async def _register_schedule_enable_switch(config: dict, period: int, bitmask: i
 
 
 async def _register_schedule(config: dict):
+    cg.add_define("USE_HW211_SCHEDULE")
     clock = None
     if CONF_SCHEDULE_CLOCK in config:
         cg.add_define("USE_HW211_SCHEDULE_CLOCK")
@@ -924,6 +955,21 @@ async def _register_operating_state(config: dict, registers: list[dict], sources
         cg.add(var.set_source(index, sources[address]))
 
 
+async def _register_water_heater(config: dict, sources: dict):
+    cg.add_define("USE_HW211_WATER_HEATER")
+    settings = config[CONF_WATER_HEATER]
+    var = cg.new_Pvariable(settings[CONF_ID])
+    await cg.register_component(var, settings)
+    await water_heater.register_water_heater(var, settings)
+    parent = await cg.get_variable(config[CONF_MODBUS_CONTROLLER_ID])
+    cg.add(var.set_parent(parent))
+    for index, address in enumerate(WATER_HEATER_REGISTERS):
+        cg.add(var.set_source(index, sources[address]))
+    for mode, value in settings[CONF_MODE_MAP].items():
+        cg.add(var.add_mode(mode, value))
+    cg.add(var.set_target_temperature_writable(settings[CONF_TARGET_TEMPERATURE_WRITABLE]))
+
+
 async def to_code(config):
     cg.add_global(
         cg.RawStatement(
@@ -934,12 +980,19 @@ async def to_code(config):
             '#include "esphome/components/hw211/modbus_sensor.h"\n'
             '#include "esphome/components/hw211/modbus_switch.h"\n'
             '#include "esphome/components/hw211/operating_state.h"\n'
+            '#include "esphome/components/hw211/water_heater_entity.h"\n'
             '#include "esphome/components/hw211/schedule_clock.h"'
         )
     )
     registers = _load_registers(config[CONF_SHEET])
     sources = {}
     for register in registers:
+        if CONF_WATER_HEATER in config and register["address"] in WATER_HEATER_OWNED_REGISTERS:
+            if register["address"] in WATER_HEATER_REGISTERS:
+                sources[register["address"]] = await _register_modbus_sensor(
+                    config, register, raw=True, internal=True
+                )
+            continue
         if not config[CONF_INCLUDE_RESERVED] and not _has_register_metadata(register):
             continue
 
@@ -979,6 +1032,9 @@ async def to_code(config):
     if config[CONF_CREATE_OPERATING_STATE]:
         await _register_operating_state(config, registers, sources)
 
+    if CONF_WATER_HEATER in config:
+        await _register_water_heater(config, sources)
+
     if config[CONF_CREATE_SCHEDULE]:
         await _register_schedule(config)
 
@@ -997,6 +1053,10 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_CREATE_BINARY_SENSORS, default=True): cv.boolean,
             cv.Optional(CONF_CREATE_SCHEDULE, default=False): cv.boolean,
             cv.Optional(CONF_CREATE_OPERATING_STATE, default=True): cv.boolean,
+            cv.Optional(CONF_WATER_HEATER): water_heater.water_heater_schema(Hw211WaterHeater).extend({
+                cv.Required(CONF_MODE_MAP): _validate_mode_map,
+                cv.Optional(CONF_TARGET_TEMPERATURE_WRITABLE, default=True): cv.boolean,
+            }).extend(cv.COMPONENT_SCHEMA),
             cv.Optional(CONF_SCHEDULE_CLOCK): cv.Schema({
                 cv.Required(CONF_TIME_ID): cv.use_id(time.RealTimeClock),
                 cv.Required(CONF_CONTROLLER_UTC_OFFSET): _utc_offset_minutes,
@@ -1004,5 +1064,6 @@ CONFIG_SCHEMA = cv.All(
         }
     ),
     _validate_schedule_clock,
+    _validate_water_heater,
     _declare_generated_ids,
 )

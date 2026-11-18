@@ -1,0 +1,30 @@
+packages:
+  base: !include ci.yaml
+
+hw211:
+  create_schedule: false
+  schedule_clock: !remove
+  water_heater:
+    name: Water heater
+    mode_map:
+      eco: 2
+      performance: 3
+      high_demand: 4
+
+# Native Modbus entities must coexist with the generated HW211 readers.
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: hw211_modbus
+    name: Native bottom temperature
+    register_type: holding
+    address: 2020
+    value_type: U_WORD
+
+switch:
+  - platform: modbus_controller
+    modbus_controller_id: hw211_modbus
+    name: Native boost
+    register_type: holding
+    address: 1014
+    use_write_multiple: true
+    restore_mode: DISABLED

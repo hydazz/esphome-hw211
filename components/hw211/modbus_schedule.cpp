@@ -1,4 +1,6 @@
 #include "modbus_schedule.h"
+
+#ifdef USE_HW211_SCHEDULE
 #include "schedule_clock.h"
 
 #include "esphome/core/log.h"
@@ -144,3 +146,4 @@ void Hw211ScheduleEnableSwitch::write_state(bool state) {
 
 }  // namespace modbus_controller
 }  // namespace esphome
+#endif

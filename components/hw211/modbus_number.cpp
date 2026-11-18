@@ -11,7 +11,7 @@ static const char *const TAG = "modbus.number";
 // Maximum uint16_t registers to log in verbose hex output
 static constexpr size_t MODBUS_NUMBER_MAX_LOG_REGISTERS = 32;
 
-void ModbusNumber::parse_and_publish(Hw211ReadBuffer data) {
+void Hw211ModbusNumber::parse_and_publish(Hw211ReadBuffer data) {
   float result = hw211_payload_to_float(data, *this) / this->multiply_by_;
 
   // Is there a lambda registered
@@ -29,7 +29,7 @@ void ModbusNumber::parse_and_publish(Hw211ReadBuffer data) {
   this->publish_state(result);
 }
 
-void ModbusNumber::control(float value) {
+void Hw211ModbusNumber::control(float value) {
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 9, 0)
   this->clear_dispatched_();
   this->clear_tx_queue_for_device();
@@ -131,7 +131,7 @@ void ModbusNumber::control(float value) {
   this->publish_state(value);
 #endif
 }
-void ModbusNumber::dump_config() { LOG_NUMBER(TAG, "Modbus Number", this); }
+void Hw211ModbusNumber::dump_config() { LOG_NUMBER(TAG, "Modbus Number", this); }
 
 }  // namespace modbus_controller
 }  // namespace esphome

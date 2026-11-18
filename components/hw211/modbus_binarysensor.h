@@ -10,12 +10,12 @@
 namespace esphome {
 namespace modbus_controller {
 
-class ModbusBinarySensor : public Component, public binary_sensor::BinarySensor, public SensorItem {
+class Hw211ModbusBinarySensor : public Component, public binary_sensor::BinarySensor, public SensorItem {
  public:
   // Preserve entity identity when its human-readable name changes.
   void set_api_key(uint32_t key) { this->object_id_hash_ = key; }
 
-  ModbusBinarySensor(Hw211RegisterType register_type, uint16_t start_address, uint8_t offset, uint32_t bitmask,
+  Hw211ModbusBinarySensor(Hw211RegisterType register_type, uint16_t start_address, uint8_t offset, uint32_t bitmask,
                      uint16_t skip_updates, bool force_new_range) {
     this->bitmask = bitmask;
     const uint8_t register_count =
@@ -40,7 +40,7 @@ class ModbusBinarySensor : public Component, public binary_sensor::BinarySensor,
 
   void dump_config() override;
 
-  using transform_func_t = optional<bool> (*)(ModbusBinarySensor *, bool, Hw211ReadBuffer);
+  using transform_func_t = optional<bool> (*)(Hw211ModbusBinarySensor *, bool, Hw211ReadBuffer);
   void set_template(transform_func_t f) { this->transform_func_ = f; }
 
  protected:

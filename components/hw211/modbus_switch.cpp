@@ -13,7 +13,7 @@ static const char *const TAG = "modbus_controller.switch";
 // Maximum bytes to log in verbose hex output
 static constexpr size_t MODBUS_SWITCH_MAX_LOG_BYTES = 64;
 
-void ModbusSwitch::setup() {
+void Hw211ModbusSwitch::setup() {
   optional<bool> initial_state = Switch::get_initial_state_with_restore_mode();
   if (initial_state.has_value()) {
     // if it has a value, restore_mode is not "DISABLED", therefore act on the switch:
@@ -24,13 +24,13 @@ void ModbusSwitch::setup() {
     }
   }
 }
-void ModbusSwitch::dump_config() { LOG_SWITCH(TAG, "Modbus Controller Switch", this); }
+void Hw211ModbusSwitch::dump_config() { LOG_SWITCH(TAG, "Modbus Controller Switch", this); }
 
-void ModbusSwitch::set_assumed_state(bool assumed_state) { this->assumed_state_ = assumed_state; }
+void Hw211ModbusSwitch::set_assumed_state(bool assumed_state) { this->assumed_state_ = assumed_state; }
 
-bool ModbusSwitch::assumed_state() { return this->assumed_state_; }
+bool Hw211ModbusSwitch::assumed_state() { return this->assumed_state_; }
 
-void ModbusSwitch::parse_and_publish(Hw211ReadBuffer data) {
+void Hw211ModbusSwitch::parse_and_publish(Hw211ReadBuffer data) {
   bool value = false;
   switch (this->register_type) {
     case Hw211RegisterType::DISCRETE_INPUT:
@@ -59,7 +59,7 @@ void ModbusSwitch::parse_and_publish(Hw211ReadBuffer data) {
   this->publish_state(value);
 }
 
-void ModbusSwitch::write_state(bool state) {
+void Hw211ModbusSwitch::write_state(bool state) {
   // This will be called every time the user requests a state change.
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 9, 0)
   this->clear_dispatched_();
@@ -155,6 +155,6 @@ void ModbusSwitch::write_state(bool state) {
   this->publish_state(state);
 #endif
 }
-// ModbusSwitch end
+// Hw211ModbusSwitch end
 }  // namespace modbus_controller
 }  // namespace esphome

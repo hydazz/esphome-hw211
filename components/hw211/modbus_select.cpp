@@ -6,9 +6,9 @@ namespace modbus_controller {
 
 static const char *const TAG = "modbus_controller.select";
 
-void ModbusSelect::dump_config() { LOG_SELECT(TAG, "Modbus Controller Select", this); }
+void Hw211ModbusSelect::dump_config() { LOG_SELECT(TAG, "Modbus Controller Select", this); }
 
-void ModbusSelect::parse_and_publish(Hw211ReadBuffer data) {
+void Hw211ModbusSelect::parse_and_publish(Hw211ReadBuffer data) {
   int64_t value = hw211_payload_to_number(data, this->sensor_value_type, this->offset, this->bitmask);
 
   ESP_LOGD(TAG, "New select value %lld from payload", value);
@@ -41,7 +41,7 @@ void ModbusSelect::parse_and_publish(Hw211ReadBuffer data) {
   }
 }
 
-void ModbusSelect::control(size_t index) {
+void Hw211ModbusSelect::control(size_t index) {
   optional<int64_t> mapval = this->mapping_[index];
   const char *option = this->option_at(index);
   ESP_LOGD(TAG, "Found value %lld for option '%s'", *mapval, option);

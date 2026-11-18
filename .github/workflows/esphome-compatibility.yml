@@ -39,6 +39,9 @@ jobs:
         run: python -m unittest discover -s tests
       - name: Compile all generated entity types
         run: esphome compile tests/ci.yaml
+      - name: Compile native water heater
+        if: matrix.name == 'tracked-stable'
+        run: esphome compile tests/water-heater.yaml
 
   release-watch:
     name: Latest stable release
@@ -56,6 +59,8 @@ jobs:
         run: python -m unittest discover -s tests
       - name: Compile all generated entity types
         run: esphome compile tests/ci.yaml
+      - name: Compile native water heater
+        run: esphome compile tests/water-heater.yaml
 
   development-watch:
     name: ESPHome development branch
@@ -73,3 +78,5 @@ jobs:
         run: python -m unittest discover -s tests
       - name: Compile all generated entity types
         run: esphome compile tests/ci.yaml
+      - name: Compile native water heater
+        run: esphome compile tests/water-heater.yaml

@@ -11,12 +11,12 @@
 namespace esphome {
 namespace modbus_controller {
 
-class ModbusSelect : public Component, public select::Select, public SensorItem, public Hw211WriterEntity {
+class Hw211ModbusSelect : public Component, public select::Select, public SensorItem, public Hw211WriterEntity {
  public:
   // Preserve entity identity when its human-readable name changes.
   void set_api_key(uint32_t key) { this->object_id_hash_ = key; }
 
-  ModbusSelect(SensorValueType sensor_value_type, uint16_t start_address, uint8_t register_count, uint16_t skip_updates,
+  Hw211ModbusSelect(SensorValueType sensor_value_type, uint16_t start_address, uint8_t register_count, uint16_t skip_updates,
                bool force_new_range, std::vector<int64_t> mapping) {
     hw211_configure_item(this, Hw211RegisterType::HOLDING, sensor_value_type, start_address, 0, register_count,
                          skip_updates, force_new_range);
@@ -25,8 +25,8 @@ class ModbusSelect : public Component, public select::Select, public SensorItem,
     this->mapping_ = std::move(mapping);
   }
 
-  using transform_func_t = optional<std::string> (*)(ModbusSelect *const, int64_t, Hw211ReadBuffer);
-  using write_transform_func_t = optional<int64_t> (*)(ModbusSelect *const, const std::string &, int64_t,
+  using transform_func_t = optional<std::string> (*)(Hw211ModbusSelect *const, int64_t, Hw211ReadBuffer);
+  using write_transform_func_t = optional<int64_t> (*)(Hw211ModbusSelect *const, const std::string &, int64_t,
                                                        std::vector<uint16_t> &);
 
   void set_parent(ModbusController *const parent) {

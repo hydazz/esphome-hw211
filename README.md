@@ -50,6 +50,36 @@ hw211:
   create_binary_sensors: false
 ```
 
+## Native water heater
+
+With ESPHome 2026.10 or later, the DTU/WiFi map can expose a native water-heater entity:
+
+```yaml
+hw211:
+  modbus_controller_id: hw211_modbus
+  create_controls: false
+  water_heater:
+    name: None
+    mode_map:
+      eco: 2
+    target_temperature_writable: false
+```
+
+This example reflects an iStore PASHW015-270LD-FL02-R290 whose controller keeps
+Economic mode and a 62°C target. The reported target remains visible; temperature
+commands are ignored when `target_temperature_writable` is false. Its default is
+true for controllers that accept temperature changes.
+
+`mode_map` maps ESPHome modes to controller values. Off uses the separate power
+register and must not appear in the map. Add modes only when supported by the
+unit; the protocol also defines Hybrid (3) and High Demand (4), but support varies.
+Selecting a mapped mode powers the heater on. Power-on alone retains the controller's
+selected mode. State comes from register readback, without optimistic updates or
+restoring commands at boot. Temperatures become unknown after three missed polls.
+
+Power, selected/active mode, display temperature and target temperature are internal
+to this entity. Other generated sensors, operating state and timers work as before.
+
 ## Hardware
 
 You will need an RS485 transceiver connected to your ESP32. Keep in mind that power from the HW211 is 12V so you will likely need to step down the voltage if connecting to an ESP32.
