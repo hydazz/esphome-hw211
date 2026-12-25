@@ -688,7 +688,7 @@ async def _register_modbus_number(config: dict, register: dict):
     parent = await cg.get_variable(entity[CONF_MODBUS_CONTROLLER_ID])
     cg.add(var.set_parent(parent))
     cg.add(parent.add_sensor_item(var))
-    cg.add(var.set_use_write_mutiple(entity[CONF_USE_WRITE_MULTIPLE]))
+    cg.add(var.set_use_write_multiple(entity[CONF_USE_WRITE_MULTIPLE]))
     if "lambda" in entity:
         template_ = await cg.process_lambda(
             entity["lambda"],
@@ -743,7 +743,7 @@ async def _register_modbus_select(config: dict, register: dict, options: dict[st
     parent = await cg.get_variable(entity[CONF_MODBUS_CONTROLLER_ID])
     cg.add(parent.add_sensor_item(var))
     cg.add(var.set_parent(parent))
-    cg.add(var.set_use_write_mutiple(entity[CONF_USE_WRITE_MULTIPLE]))
+    cg.add(var.set_use_write_multiple(entity[CONF_USE_WRITE_MULTIPLE]))
     cg.add(var.set_optimistic(entity[CONF_OPTIMISTIC]))
 
 
@@ -782,7 +782,7 @@ async def _register_modbus_switch(config: dict, register: dict, *, bit: int | No
     )
     parent = await cg.get_variable(entity[CONF_MODBUS_CONTROLLER_ID])
     cg.add(var.set_parent(parent))
-    cg.add(var.set_use_write_mutiple(entity[CONF_USE_WRITE_MULTIPLE]))
+    cg.add(var.set_use_write_multiple(entity[CONF_USE_WRITE_MULTIPLE]))
     cg.add(var.set_assumed_state(False))
     cg.add(parent.add_sensor_item(var))
 
